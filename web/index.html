@@ -3,70 +3,145 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f172a">
-<title>HelpDesk TI</title>
+<meta name="theme-color" content="#0b1220">
+<meta name="description" content="HelpDesk TI — sistema de chamados de suporte N1/N2 com SLA e dashboard">
+<title>HelpDesk TI — Chamados de Suporte</title>
 <link rel="manifest" href="manifest.webmanifest">
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0}
-header{padding:20px 16px 8px}h1{margin:0;font-size:24px}header p{color:#94a3b8;margin:4px 0 0}
-main{padding:16px;display:grid;gap:16px;max-width:640px;margin:auto}
-.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.card{background:#1e293b;border-radius:16px;padding:16px}.card b{font-size:28px;display:block}
-.card span{color:#94a3b8;font-size:13px}
-section{background:#1e293b;border-radius:16px;padding:16px}
-input,select,textarea,button{width:100%;padding:12px;border-radius:12px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;font-size:16px;margin:6px 0}
-button{background:#2563eb;border:0;font-weight:700}
-.chamado{border-top:1px solid #334155;padding:12px 0}.chamado:first-child{border:0}
-.badge{display:inline-block;padding:2px 8px;border-radius:999px;background:#334155;font-size:12px;margin-right:6px}
-.critica{background:#7f1d1d}.alta{background:#7c2d12}.media{background:#713f12}.baixa{background:#14532d}
-small{color:#94a3b8}
+:root{--bg:#0b1220;--surface:#111a2e;--surface2:#16223c;--border:#243354;--text:#e8eefc;--muted:#93a4c4;--accent:#3b82f6;--accent2:#22c55e;--danger:#ef4444;--warn:#f59e0b;--radius:18px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1000px 500px at 80% -10%,#1d3a6e55,transparent),var(--bg);color:var(--text);min-height:100dvh}
+a{color:var(--accent)}
+.topbar{position:sticky;top:0;z-index:10;backdrop-filter:blur(14px);background:#0b1220cc;border-bottom:1px solid var(--border)}
+.topbar-in{max-width:1180px;margin:auto;padding:14px 20px;display:flex;align-items:center;gap:14px}
+.logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#06b6d4);display:grid;place-items:center;font-size:22px;flex:none}
+.topbar h1{font-size:19px;margin:0;letter-spacing:-.02em}.topbar p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.topbar .spacer{flex:1}.pill{border:1px solid var(--border);border-radius:999px;padding:7px 12px;font-size:13px;color:var(--muted);white-space:nowrap}
+.wrap{max-width:1180px;margin:auto;padding:22px 20px 40px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.kpi{background:linear-gradient(180deg,var(--surface2),var(--surface));border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+.kpi b{font-size:32px;letter-spacing:-.03em;display:block;line-height:1}
+.kpi span{color:var(--muted);font-size:13px;display:block;margin-top:7px}
+.kpi .bar{height:6px;border-radius:99px;background:#0b1220;margin-top:12px;overflow:hidden}
+.kpi .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#06b6d4);border-radius:99px;transition:width .5s}
+.grid{display:grid;grid-template-columns:380px 1fr;gap:18px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+.card h2{margin:0 0 4px;font-size:17px}.card .sub{color:var(--muted);font-size:13px;margin:0 0 14px}
+label{font-size:13px;color:var(--muted);display:block;margin:12px 0 6px}
+input,select,textarea{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:#0b1220;color:var(--text);font-size:16px;outline:none;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px #3b82f633}
+.btn{width:100%;margin-top:16px;padding:13px;border:0;border-radius:12px;background:linear-gradient(135deg,var(--accent),#2563eb);color:#fff;font-size:16px;font-weight:700;cursor:pointer;transition:transform .1s,filter .15s}
+.btn:hover{filter:brightness(1.1)}.btn:active{transform:scale(.98)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chip{border:1px solid var(--border);background:transparent;color:var(--muted);padding:8px 14px;border-radius:999px;cursor:pointer;font-size:14px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.search{margin-bottom:14px}
+.ticket{border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px;background:#0e1730;transition:border-color .15s}
+.ticket:hover{border-color:#35508c}
+.ticket-top{display:flex;gap:10px;align-items:flex-start}
+.ticket h3{margin:0;font-size:16px;flex:1}
+.meta{color:var(--muted);font-size:13px;margin-top:8px;line-height:1.6}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.badge{font-size:12px;padding:3px 9px;border-radius:999px;background:#1c2a4a;color:#b9c8e8;font-weight:600}
+.b-critica{background:#451a1a;color:#fca5a5}.b-alta{background:#452a12;color:#fdba74}
+.b-media{background:#3d3410;color:#fde68a}.b-baixa{background:#12351f;color:#86efac}
+.b-resolvido{background:#12351f;color:#86efac}.b-vencido{background:#451a1a;color:#fca5a5}
+.actions{display:flex;gap:8px;margin-top:12px}
+.actions button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer;font-size:14px;font-weight:600}
+.actions .resolve{background:#14532d;border-color:#14532d;color:#dcfce7}
+.empty{text-align:center;color:var(--muted);padding:34px 10px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,80px);background:#14532d;color:#dcfce7;padding:13px 20px;border-radius:14px;font-weight:600;transition:transform .3s;z-index:20;box-shadow:0 12px 32px #0008}
+.toast.show{transform:translate(-50%,0)}
+footer{max-width:1180px;margin:auto;padding:0 20px 30px;color:var(--muted);font-size:13px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:480px){.wrap{padding:16px 14px 32px}.topbar-in{padding:12px 14px}.pill{display:none}.kpi b{font-size:26px}.card{padding:16px}}
 </style>
 </head>
 <body>
-<header><h1>🎧 HelpDesk TI</h1><p>Chamados de suporte N1/N2 com SLA</p></header>
-<main>
-<div class="cards">
-<div class="card"><b id="total">0</b><span>chamados</span></div>
-<div class="card"><b id="abertos">0</b><span>abertos</span></div>
-<div class="card"><b id="sla">—</b><span>SLA cumprido</span></div>
-<div class="card"><b id="vencidos">0</b><span>vencidos</span></div>
+<div class="topbar"><div class="topbar-in">
+<div class="logo">🎧</div>
+<div><h1>HelpDesk TI</h1><p>Suporte N1/N2 · SLA · Dashboard</p></div>
+<div class="spacer"></div><span class="pill">Pedro Ricarte · GTI</span>
+</div></div>
+
+<div class="wrap">
+<div class="kpis">
+<div class="kpi"><b id="kTotal">0</b><span>Total de chamados</span><div class="bar"><i id="barTotal" style="width:100%"></i></div></div>
+<div class="kpi"><b id="kAbertos">0</b><span>Em aberto</span><div class="bar"><i id="barAbertos"></i></div></div>
+<div class="kpi"><b id="kSla">—</b><span>SLA cumprido</span><div class="bar"><i id="barSla"></i></div></div>
+<div class="kpi"><b id="kVencidos">0</b><span>SLA vencido (abertos)</span><div class="bar"><i id="barVencidos" style="background:var(--danger)"></i></div></div>
 </div>
-<section>
-<h2>Novo chamado</h2>
-<input id="titulo" placeholder="Ex.: Notebook não liga">
+
+<div class="grid">
+<section class="card">
+<h2>Novo chamado</h2><p class="sub">O SLA é calculado pela prioridade.</p>
+<label for="titulo">Título</label>
+<input id="titulo" placeholder="Ex.: Notebook não liga" autocomplete="off">
+<label for="categoria">Categoria</label>
 <select id="categoria"><option value="hardware">Hardware</option><option value="software">Software</option><option value="rede">Rede</option><option value="acesso">Acesso</option><option value="microsoft365">Microsoft 365</option><option value="outros">Outros</option></select>
+<label for="prioridade">Prioridade</label>
 <select id="prioridade"><option value="critica">Crítica — SLA 4h</option><option value="alta">Alta — SLA 8h</option><option value="media" selected>Média — SLA 24h</option><option value="baixa">Baixa — SLA 72h</option></select>
-<input id="solicitante" placeholder="Solicitante">
-<button onclick="abrir()">Abrir chamado</button>
+<label for="solicitante">Solicitante</label>
+<input id="solicitante" placeholder="Nome / setor" autocomplete="off">
+<button class="btn" onclick="abrir()">Abrir chamado</button>
 </section>
-<section><h2>Chamados</h2><div id="lista"></div></section>
-</main>
+
+<section class="card">
+<h2>Chamados</h2><p class="sub">Busque, filtre e resolva sem sair da tela.</p>
+<input class="search" id="busca" placeholder="🔎 Buscar chamado…" oninput="render()">
+<div class="filters" id="filtros"></div>
+<div id="lista"></div>
+</section>
+</div>
+</div>
+<footer>Projeto de Pedro Ricarte — Gestão da Tecnologia da Informação (GTI) · <a href="https://github.com/ricarterr/HelpDesk---Ti">github.com/ricarterr/HelpDesk---Ti</a></footer>
+<div class="toast" id="toast"></div>
+
 <script>
 const SLA={critica:4,alta:8,media:24,baixa:72};
+const $=id=>document.getElementById(id);
+let filtro='todos';
 let chamados=JSON.parse(localStorage.getItem('helpdesk')||'null')||[
- {titulo:'Wi-Fi caindo no setor',categoria:'rede',prioridade:'critica',solicitante:'Financeiro',status:'aberto',criado:Date.now()-3600e3},
- {titulo:'Sem acesso ao Teams',categoria:'microsoft365',prioridade:'media',solicitante:'Maria',status:'em_atendimento',criado:Date.now()-7200e3},
- {titulo:'Reset de senha',categoria:'acesso',prioridade:'baixa',solicitante:'João',status:'resolvido',criado:Date.now()-86400e3,resolvido:Date.now()-82800e3}];
-function salvar(){localStorage.setItem('helpdesk',JSON.stringify(chamados))}
+ {titulo:'Wi-Fi caindo no setor financeiro',categoria:'rede',prioridade:'critica',solicitante:'Financeiro',status:'aberto',criado:Date.now()-3600e3},
+ {titulo:'Sem acesso ao Microsoft Teams',categoria:'microsoft365',prioridade:'media',solicitante:'Maria',status:'em_atendimento',criado:Date.now()-7200e3},
+ {titulo:'Notebook lento na inicialização',categoria:'hardware',prioridade:'alta',solicitante:'Comercial',status:'aberto',criado:Date.now()-5*3600e3},
+ {titulo:'Reset de senha do e-mail',categoria:'acesso',prioridade:'baixa',solicitante:'João',status:'resolvido',criado:Date.now()-86400e3,resolvido:Date.now()-82800e3}];
+const prazo=c=>c.criado+SLA[c.prioridade]*3600e3;
+const vencido=c=>!c.resolvido&&Date.now()>prazo(c);
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
 function render(){
- const abertos=chamados.filter(c=>c.status!=='resolvido'&&c.status!=='fechado');
- const res=chamados.filter(c=>c.resolvido);
- const dentro=res.filter(c=>c.resolvido<=c.criado+SLA[c.prioridade]*3600e3);
- total.textContent=chamados.length;document.getElementById('abertos').textContent=abertos.length;
- sla.textContent=res.length?Math.round(100*dentro.length/res.length)+'%':'—';
- vencidos.textContent=abertos.filter(c=>Date.now()>c.criado+SLA[c.prioridade]*3600e3).length;
- lista.innerHTML=chamados.map((c,i)=>`<div class="chamado"><b>${c.titulo}</b><br>
- <span class="badge ${c.prioridade}">${c.prioridade}</span><span class="badge">${c.categoria}</span><span class="badge">${c.status.replace('_',' ')}</span>
- <br><small>${c.solicitante||''} · SLA até ${new Date(c.criado+SLA[c.prioridade]*3600e3).toLocaleString('pt-BR')}</small>
- ${c.status!=='resolvido'?`<button onclick="resolver(${i})">Resolver</button>`:''}</div>`).join('')||'<small>Nenhum chamado</small>';
- salvar();
+ localStorage.setItem('helpdesk',JSON.stringify(chamados));
+ const abertos=chamados.filter(c=>!c.resolvido),res=chamados.filter(c=>c.resolvido);
+ const dentro=res.filter(c=>c.resolvido<=prazo(c));
+ const sla=res.length?Math.round(100*dentro.length/res.length):null;
+ $('kTotal').textContent=chamados.length;$('kAbertos').textContent=abertos.length;
+ $('kSla').textContent=sla===null?'—':sla+'%';$('kVencidos').textContent=abertos.filter(vencido).length;
+ $('barAbertos').style.width=(chamados.length?100*abertos.length/chamados.length:0)+'%';
+ $('barSla').style.width=(sla||0)+'%';
+ $('barVencidos').style.width=(abertos.length?100*abertos.filter(vencido).length/abertos.length:0)+'%';
+ const fs=[['todos','Todos'],['aberto','Abertos'],['em_atendimento','Em atendimento'],['resolvido','Resolvidos'],['vencido','SLA vencido']];
+ $('filtros').innerHTML=fs.map(([v,l])=>`<button class="chip ${filtro===v?'on':''}" onclick="filtro='${v}';render()">${l}</button>`).join('');
+ const q=$('busca').value.toLowerCase();
+ const vis=chamados.map((c,i)=>[c,i]).filter(([c])=>
+   (filtro==='todos'||(filtro==='vencido'?vencido(c):c.status===filtro)) &&
+   (!q||(c.titulo+' '+c.categoria+' '+(c.solicitante||'')).toLowerCase().includes(q)));
+ $('lista').innerHTML=vis.length?vis.map(([c,i])=>`
+ <article class="ticket"><div class="ticket-top"><h3>${c.titulo}</h3></div>
+ <div class="badges"><span class="badge b-${c.prioridade}">${c.prioridade}</span>
+ <span class="badge">${c.categoria}</span>
+ <span class="badge ${c.status==='resolvido'?'b-resolvido':''}">${c.status.replace('_',' ')}</span>
+ ${vencido(c)?'<span class="badge b-vencido">SLA vencido</span>':''}</div>
+ <div class="meta">Solicitante: ${c.solicitante||'—'}<br>SLA até ${new Date(prazo(c)).toLocaleString('pt-BR')}</div>
+ ${!c.resolvido?`<div class="actions">${c.status==='aberto'?`<button onclick="atender(${i})">Atender</button>`:''}<button class="resolve" onclick="resolver(${i})">✓ Resolver</button></div>`:''}
+ </article>`).join(''):'<div class="empty">Nenhum chamado aqui.<br>Abra o primeiro no formulário ao lado.</div>';
 }
 function abrir(){
- const t=titulo.value.trim(); if(!t)return alert('Escreve o título do chamado');
- chamados.unshift({titulo:t,categoria:categoria.value,prioridade:prioridade.value,solicitante:solicitante.value,status:'aberto',criado:Date.now()});
- titulo.value='';render();
+ const t=$('titulo').value.trim(); if(!t){toast('Escreve o título do chamado');$('titulo').focus();return}
+ chamados.unshift({titulo:t,categoria:$('categoria').value,prioridade:$('prioridade').value,solicitante:$('solicitante').value.trim(),status:'aberto',criado:Date.now()});
+ $('titulo').value='';render();toast('Chamado aberto ✓');
 }
-function resolver(i){chamados[i].status='resolvido';chamados[i].resolvido=Date.now();render()}
+function atender(i){chamados[i].status='em_atendimento';render()}
+function resolver(i){chamados[i].status='resolvido';chamados[i].resolvido=Date.now();render();toast('Chamado resolvido ✓')}
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script>
