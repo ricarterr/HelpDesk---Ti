@@ -28,3 +28,6 @@ python -m unittest discover tests
 
 ## Versão mobile (PWA)
 Abra `web/index.html` no celular ou sirva a pasta `web/` — funciona offline, salva os chamados no aparelho e pode ser instalada na tela inicial ("Adicionar à tela inicial").
+
+## CRM completo
+A versão web evoluiu para **CRM + HelpDesk**: dashboard com KPIs e funil de vendas, clientes, pipeline Kanban (arrastar no PC / avançar no celular), tarefas/follow-ups e chamados com SLA. Responsivo, instalável como PWA e com dados salvos no aparelho.
