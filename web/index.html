@@ -83,6 +83,21 @@ nav button i{font-style:normal;margin-right:9px}
  .kanban .col.ativa{display:block}
  .deal{cursor:default}
 }
+
+/* anti-corte: nada pode passar da largura da tela */
+html,body{max-width:100%;overflow-x:hidden}
+.layout,main,.card,.ticket,.deal,.col,.kpi{min-width:0;max-width:100%}
+main{width:100%}
+img,input,select,button{max-width:100%}
+.actions button{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{overflow-wrap:break-word}
+@media(max-width:640px){
+ .layout{display:block}
+ main{padding:20px 16px 104px}
+ .kanban{width:100%}
+ .col{width:100%}
+ .etapa-tabs{width:100%}
+}
 </style></head><body>
 <div class="layout">
 <aside><div class="logo"><i>🚀</i><div><b>CRM + HelpDesk</b><span>Pedro Ricarte · GTI</span></div></div>
