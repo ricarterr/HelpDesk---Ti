@@ -54,6 +54,21 @@ main{padding:20px 16px 104px}h1{font-size:22px}.kpis{gap:10px}.kpi{padding:16px}
 .card{padding:16px}th:nth-child(3),td:nth-child(3){display:none}
 .kanban{grid-template-columns:repeat(5,82vw);margin:0 -16px;padding:0 16px 10px}
 input,select{font-size:16px}.btn{width:100%}}
+
+nav button i{font-style:normal;margin-right:9px}
+@media(max-width:1024px){nav button i{margin:0;font-size:20px}}
+@media(max-width:640px){
+ html,body{overflow-x:hidden}
+ nav button{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;padding:6px 2px}
+ nav button i{margin:0;font-size:20px;line-height:1.2}
+ nav button span{display:block;font-size:11px}
+ nav button.on{background:#eef2ff}
+ .kpis{grid-template-columns:1fr 1fr}
+ .bar-row{grid-template-columns:86px 1fr 64px;gap:8px}
+ table th:nth-child(4),table td:nth-child(4){display:none}
+ .toolbar input{min-width:0}
+ .deal .actions button{padding:11px 6px}
+}
 </style></head><body>
 <div class="layout">
 <aside><div class="logo"><i>🚀</i><div><b>CRM + HelpDesk</b><span>Pedro Ricarte · GTI</span></div></div>
@@ -87,8 +102,8 @@ let db=JSON.parse(localStorage.getItem('crm-helpdesk')||'null')||{
 let view='dashboard',busca='';
 const save=()=>localStorage.setItem('crm-helpdesk',JSON.stringify(db));
 const toast=m=>{const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400)};
-const VIEWS=[['dashboard','📊 Dashboard'],['clientes','👥 Clientes'],['pipeline','🗂 Pipeline'],['tarefas','✅ Tarefas'],['chamados','🎧 Chamados']];
-function nav(){document.getElementById('nav').innerHTML=VIEWS.map(([v,l])=>`<button class="${view===v?'on':''}" onclick="view='${v}';render()">${l.replace(/^(\S+) /,'$1 <span>')+'</span>'}</button>`).join('')}
+const VIEWS=[['dashboard','📊','Início'],['clientes','👥','Clientes'],['pipeline','🗂','Pipeline'],['tarefas','✅','Tarefas'],['chamados','🎧','Chamados']];
+function nav(){document.getElementById('nav').innerHTML=VIEWS.map(([v,ic,l])=>`<button class="${view===v?'on':''}" onclick="view='${v}';render();window.scrollTo(0,0)"><i>${ic}</i><span>${l}</span></button>`).join('')}
 function kpis(){
  const pipe=db.negocios.filter(n=>n.etapa<4).reduce((s,n)=>s+n.valor,0);
  const ganho=db.negocios.filter(n=>n.etapa===4).reduce((s,n)=>s+n.valor,0);
