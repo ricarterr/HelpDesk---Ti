@@ -69,6 +69,20 @@ nav button i{font-style:normal;margin-right:9px}
  .toolbar input{min-width:0}
  .deal .actions button{padding:11px 6px}
 }
+
+.etapa-tabs{display:none}
+@media(max-width:640px){
+ .etapa-tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;margin:0 -2px;scrollbar-width:none}
+ .etapa-tabs::-webkit-scrollbar{display:none}
+ .etapa-tab{flex:none;border:1px solid var(--line);background:#fff;color:#4b5563;padding:9px 14px;border-radius:999px;font-size:13px;font-weight:550;cursor:pointer}
+ .etapa-tab span{margin-left:7px;background:#f3f4f6;border-radius:999px;padding:1px 7px;font-size:12px}
+ .etapa-tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+ .etapa-tab.on span{background:#374151}
+ .kanban{display:block;overflow:visible;margin:0;padding:0}
+ .kanban .col{display:none;min-height:0}
+ .kanban .col.ativa{display:block}
+ .deal{cursor:default}
+}
 </style></head><body>
 <div class="layout">
 <aside><div class="logo"><i>🚀</i><div><b>CRM + HelpDesk</b><span>Pedro Ricarte · GTI</span></div></div>
@@ -99,7 +113,7 @@ let db=JSON.parse(localStorage.getItem('crm-helpdesk')||'null')||{
   {titulo:'Wi-Fi caindo no setor financeiro',categoria:'rede',prioridade:'critica',solicitante:'Clínica Vida',status:'aberto',criado:Date.now()-3600e3},
   {titulo:'Sem acesso ao Microsoft Teams',categoria:'microsoft365',prioridade:'media',solicitante:'Escritório Costa',status:'em_atendimento',criado:Date.now()-7200e3},
   {titulo:'Reset de senha do e-mail',categoria:'acesso',prioridade:'baixa',solicitante:'Oficina Lima',status:'resolvido',criado:Date.now()-86400e3,resolvido:Date.now()-82800e3}]};
-let view='dashboard',busca='';
+let view='dashboard',busca='',etapaMobile=0,filtroChamado='todos';
 const save=()=>localStorage.setItem('crm-helpdesk',JSON.stringify(db));
 const toast=m=>{const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400)};
 const VIEWS=[['dashboard','📊','Início'],['clientes','👥','Clientes'],['pipeline','🗂','Pipeline'],['tarefas','✅','Tarefas'],['chamados','🎧','Chamados']];
@@ -138,10 +152,13 @@ function pipeline(){
   const deals=db.negocios.map((n,idx)=>[n,idx]).filter(([n])=>n.etapa===i)
    .map(([n,idx])=>`<div class="deal" draggable="true" ondragstart="event.dataTransfer.setData('text/plain',${idx})">
     <b>${n.titulo}</b><small>${n.cliente}</small><div class="valor">${BRL(n.valor)}</div>
-    <div class="actions">${i>0?`<button onclick="mover(${idx},-1)">←</button>`:''}${i<4?`<button onclick="mover(${idx},1)">Avançar →</button>`:''}</div></div>`).join('');
+    <div class="actions">${i>0?`<button onclick="mover(${idx},-1)">← Voltar</button>`:''}${i<4?`<button onclick="mover(${idx},1)">Avançar →</button>`:'<button disabled>🏆 Ganho</button>'}</div></div>`).join('');
   const total=db.negocios.filter(n=>n.etapa===i).reduce((s,n)=>s+n.valor,0);
-  return `<div class="col" ondragover="event.preventDefault()" ondrop="soltar(event,${i})"><h3>${e} <span>· ${BRL(total)}</span></h3>${deals||'<small style="color:var(--m)">Solte negócios aqui</small>'}</div>`}).join('');
- return `<h1>Pipeline de vendas</h1><p class="sub">Arraste os cards no PC ou use “Avançar” no celular.</p>
+  const qtd=db.negocios.filter(n=>n.etapa===i).length;
+  return `<div class="col ${i===etapaMobile?'ativa':''}" ondragover="event.preventDefault()" ondrop="soltar(event,${i})"><h3>${e} <span>· ${qtd} · ${BRL(total)}</span></h3>${deals||'<small style="color:var(--muted)">Nenhum negócio nesta etapa</small>'}</div>`}).join('');
+ const tabs=ETAPAS.map((e,i)=>`<button class="etapa-tab ${i===etapaMobile?'on':''}" onclick="etapaMobile=${i};render()">${e}<span>${db.negocios.filter(n=>n.etapa===i).length}</span></button>`).join('');
+ return `<h1>Pipeline de vendas</h1><p class="sub">No PC, arraste os cards. No celular, escolha a etapa e avance os negócios.</p>
+ <div class="etapa-tabs">${tabs}</div>
  <div class="kanban">${cols}</div>
  <section class="card" style="margin-top:16px"><h2>Novo negócio</h2>
  <input id="nTitulo" placeholder="Título do negócio"><input id="nCliente" placeholder="Cliente/empresa"><input id="nValor" type="number" placeholder="Valor (R$)">
@@ -155,19 +172,34 @@ function tarefas(){
  <button class="btn" onclick="addTarefa()">Adicionar tarefa</button></section>`;
 }
 function chamados(){
- const list=db.chamados.map((c,i)=>{
-  const prazo=c.criado+SLA[c.prioridade]*3600e3, venc=!c.resolvido&&Date.now()>prazo;
-  return `<article class="ticket"><b>${c.titulo}</b>
-  <div style="margin-top:9px"><span class="badge">${c.prioridade}</span> <span class="badge">${c.categoria}</span>
-  <span class="badge">${c.status.replace('_',' ')}</span>${venc?' <span class="badge" style="background:#451a1a;color:#fca5a5">SLA vencido</span>':''}</div>
-  <p class="sub" style="margin:9px 0 0">${c.solicitante} · SLA até ${new Date(prazo).toLocaleString('pt-BR')}</p>
-  ${!c.resolvido?`<div class="actions"><button onclick="resolver(${i})">✓ Resolver chamado</button></div>`:''}</article>`}).join('');
- return `<h1>Chamados de suporte</h1><p class="sub">HelpDesk N1/N2 com SLA por prioridade.</p>${list}
+ const agora=Date.now();
+ const cont=f=>db.chamados.filter(c=>f==='todos'?true:f==='vencido'?!c.resolvido&&agora>c.criado+SLA[c.prioridade]*3600e3:c.status===f).length;
+ const filtros=[['todos','Todos'],['aberto','Abertos'],['em_atendimento','Em atendimento'],['resolvido','Resolvidos'],['vencido','SLA vencido']]
+  .map(([v,l])=>`<button class="etapa-tab ${filtroChamado===v?'on':''}" onclick="filtroChamado='${v}';render()">${l}<span>${cont(v)}</span></button>`).join('');
+ const cor={critica:'#dc2626',alta:'#ea580c',media:'#d97706',baixa:'#059669'};
+ const list=db.chamados.map((c,i)=>[c,i])
+  .filter(([c])=>filtroChamado==='todos'||(filtroChamado==='vencido'?!c.resolvido&&agora>c.criado+SLA[c.prioridade]*3600e3:c.status===filtroChamado))
+  .map(([c,i])=>{
+   const prazo=c.criado+SLA[c.prioridade]*3600e3, venc=!c.resolvido&&agora>prazo;
+   const pct=c.resolvido?100:Math.min(100,Math.round(100*(agora-c.criado)/(prazo-c.criado)));
+   const resta=prazo-agora, hr=Math.floor(Math.abs(resta)/3600e3), mn=Math.floor(Math.abs(resta)%3600e3/60e3);
+   const tempo=c.resolvido?'Resolvido':venc?`Vencido há ${hr}h ${mn}min`:`Restam ${hr}h ${mn}min de SLA`;
+   return `<article class="ticket" style="border-left:4px solid ${cor[c.prioridade]}">
+   <div style="display:flex;gap:10px;align-items:flex-start"><b style="flex:1">${c.titulo}</b>
+   <span class="badge" style="background:${cor[c.prioridade]}18;color:${cor[c.prioridade]}">${c.prioridade}</span></div>
+   <p class="sub" style="margin:7px 0 0">🏢 ${c.solicitante||'—'} · ${c.categoria} · ${c.status.replace('_',' ')}</p>
+   <div class="bar" style="margin-top:12px"><i style="width:${pct}%;background:${venc?'var(--red)':pct>75?'var(--amber)':'var(--green)'}"></i></div>
+   <p class="sub" style="margin:7px 0 0;font-size:12px">⏱ ${tempo} · prazo ${new Date(prazo).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</p>
+   ${!c.resolvido?`<div class="actions">${c.status==='aberto'?`<button onclick="atender(${i})">▶ Atender</button>`:''}<button onclick="resolver(${i})" style="background:#ecfdf5;border-color:#a7f3d0;color:#065f46">✓ Resolver</button></div>`:''}
+   </article>`}).join('')||'<section class="card"><p class="sub" style="margin:0">Nenhum chamado neste filtro.</p></section>';
+ return `<h1>Chamados de suporte</h1><p class="sub">HelpDesk N1/N2 com SLA por prioridade: crítica 4h · alta 8h · média 24h · baixa 72h.</p>
+ <div class="etapa-tabs">${filtros}</div>${list}
  <section class="card"><h2>Novo chamado</h2><input id="hTitulo" placeholder="Ex.: Notebook não liga">
  <select id="hCat"><option value="hardware">Hardware</option><option value="software">Software</option><option value="rede">Rede</option><option value="acesso">Acesso</option><option value="microsoft365">Microsoft 365</option></select>
  <select id="hPri"><option value="critica">Crítica — SLA 4h</option><option value="alta">Alta — SLA 8h</option><option value="media" selected>Média — SLA 24h</option><option value="baixa">Baixa — SLA 72h</option></select>
  <input id="hSol" placeholder="Solicitante/empresa"><button class="btn" onclick="addChamado()">Abrir chamado</button></section>`;
 }
+function atender(i){db.chamados[i].status='em_atendimento';render();toast('Chamado em atendimento ▶')}
 function render(){nav();save();
  document.getElementById('app').innerHTML={dashboard,clientes,pipeline,tarefas,chamados}[view]()+`<footer>CRM + HelpDesk TI · projeto de Pedro Ricarte (GTI) · <a href="https://github.com/ricarterr/HelpDesk---Ti">GitHub</a> · dados salvos neste aparelho</footer>`;}
 function addCliente(){const n=cNome.value.trim();if(!n)return toast('Escreve o nome');
