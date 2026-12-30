@@ -229,7 +229,12 @@ function historico(){
  <div style="flex:1"><b style="font-weight:550">${h.texto}</b><br><small style="color:var(--muted)">${new Date(h.quando).toLocaleString('pt-BR')}</small></div></div>`).join('')
  ||'<section class="card"><p class="sub" style="margin:0">Nada por aqui ainda. Tudo que você fizer — criar, mover, editar, resolver — fica registrado aqui.</p></section>';
  return `<h1>Histórico</h1><p class="sub">Registro de tudo, pra não perder nada. Salvo neste aparelho.</p>${list}
- ${db.historico.length?'<button class="btn" onclick="if(confirm(\'Limpar o histórico?\')){db.historico=[];render()}">Limpar histórico</button>':''}`;
+ <section class="card" style="margin-top:16px"><h2>💾 Backup</h2>
+ <p class="sub">Baixe um arquivo com tudo (clientes, pipeline, tarefas, chamados e histórico) e restaure quando quiser — em qualquer aparelho.</p>
+ <div class="actions"><button onclick="exportar()">⬇ Baixar backup</button>
+ <button onclick="document.getElementById('importFile').click()">⬆ Restaurar backup</button></div>
+ <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importar(this)">
+ ${db.historico.length?'<div class="actions"><button onclick="if(confirm(\'Limpar o histórico?\')){db.historico=[];render()}" style="color:var(--red)">Limpar histórico</button></div>':''}</section>`;
 }
 function render(){nav();save();
  document.getElementById('app').innerHTML={dashboard,clientes,pipeline,tarefas,chamados,historico}[view]()+`<footer>CRM + HelpDesk TI · projeto de Pedro Ricarte (GTI) · <a href="https://github.com/ricarterr/HelpDesk---Ti">GitHub</a> · dados salvos neste aparelho</footer>`;}
@@ -250,6 +255,14 @@ function addTarefa(){const t=tTitulo.value.trim();if(!t)return toast('Escreve a 
 function addChamado(){const t=hTitulo.value.trim();if(!t)return toast('Escreve o título');
  db.chamados.unshift({titulo:t,categoria:hCat.value,prioridade:hPri.value,solicitante:hSol.value,status:'aberto',criado:Date.now()});log('🎧',`Chamado aberto: ${t} (${hPri.value})`);render();toast('Chamado aberto ✓')}
 function resolver(i){db.chamados[i].status='resolvido';db.chamados[i].resolvido=Date.now();log('✓',`Chamado resolvido: ${db.chamados[i].titulo}`);render();toast('Chamado resolvido ✓')}
+function exportar(){const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+ a.download='crm-helpdesk-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+ log('💾','Backup baixado');render();toast('Backup baixado ✓')}
+function importar(input){const f=input.files[0];if(!f)return;const r=new FileReader();
+ r.onload=()=>{try{const novo=JSON.parse(r.result);if(!novo.clientes||!novo.negocios)throw 0;
+  db=novo;if(!db.historico)db.historico=[];log('⬆','Backup restaurado');save();render();toast('Backup restaurado ✓')}
+ catch(e){toast('Arquivo inválido')}};r.readAsText(f)}
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
