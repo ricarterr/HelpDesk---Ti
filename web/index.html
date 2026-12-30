@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>HelpDesk TI</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0}
+header{padding:20px 16px 8px}h1{margin:0;font-size:24px}header p{color:#94a3b8;margin:4px 0 0}
+main{padding:16px;display:grid;gap:16px;max-width:640px;margin:auto}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.card{background:#1e293b;border-radius:16px;padding:16px}.card b{font-size:28px;display:block}
+.card span{color:#94a3b8;font-size:13px}
+section{background:#1e293b;border-radius:16px;padding:16px}
+input,select,textarea,button{width:100%;padding:12px;border-radius:12px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;font-size:16px;margin:6px 0}
+button{background:#2563eb;border:0;font-weight:700}
+.chamado{border-top:1px solid #334155;padding:12px 0}.chamado:first-child{border:0}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;background:#334155;font-size:12px;margin-right:6px}
+.critica{background:#7f1d1d}.alta{background:#7c2d12}.media{background:#713f12}.baixa{background:#14532d}
+small{color:#94a3b8}
+</style>
+</head>
+<body>
+<header><h1>🎧 HelpDesk TI</h1><p>Chamados de suporte N1/N2 com SLA</p></header>
+<main>
+<div class="cards">
+<div class="card"><b id="total">0</b><span>chamados</span></div>
+<div class="card"><b id="abertos">0</b><span>abertos</span></div>
+<div class="card"><b id="sla">—</b><span>SLA cumprido</span></div>
+<div class="card"><b id="vencidos">0</b><span>vencidos</span></div>
+</div>
+<section>
+<h2>Novo chamado</h2>
+<input id="titulo" placeholder="Ex.: Notebook não liga">
+<select id="categoria"><option value="hardware">Hardware</option><option value="software">Software</option><option value="rede">Rede</option><option value="acesso">Acesso</option><option value="microsoft365">Microsoft 365</option><option value="outros">Outros</option></select>
+<select id="prioridade"><option value="critica">Crítica — SLA 4h</option><option value="alta">Alta — SLA 8h</option><option value="media" selected>Média — SLA 24h</option><option value="baixa">Baixa — SLA 72h</option></select>
+<input id="solicitante" placeholder="Solicitante">
+<button onclick="abrir()">Abrir chamado</button>
+</section>
+<section><h2>Chamados</h2><div id="lista"></div></section>
+</main>
+<script>
+const SLA={critica:4,alta:8,media:24,baixa:72};
+let chamados=JSON.parse(localStorage.getItem('helpdesk')||'null')||[
+ {titulo:'Wi-Fi caindo no setor',categoria:'rede',prioridade:'critica',solicitante:'Financeiro',status:'aberto',criado:Date.now()-3600e3},
+ {titulo:'Sem acesso ao Teams',categoria:'microsoft365',prioridade:'media',solicitante:'Maria',status:'em_atendimento',criado:Date.now()-7200e3},
+ {titulo:'Reset de senha',categoria:'acesso',prioridade:'baixa',solicitante:'João',status:'resolvido',criado:Date.now()-86400e3,resolvido:Date.now()-82800e3}];
+function salvar(){localStorage.setItem('helpdesk',JSON.stringify(chamados))}
+function render(){
+ const abertos=chamados.filter(c=>c.status!=='resolvido'&&c.status!=='fechado');
+ const res=chamados.filter(c=>c.resolvido);
+ const dentro=res.filter(c=>c.resolvido<=c.criado+SLA[c.prioridade]*3600e3);
+ total.textContent=chamados.length;document.getElementById('abertos').textContent=abertos.length;
+ sla.textContent=res.length?Math.round(100*dentro.length/res.length)+'%':'—';
+ vencidos.textContent=abertos.filter(c=>Date.now()>c.criado+SLA[c.prioridade]*3600e3).length;
+ lista.innerHTML=chamados.map((c,i)=>`<div class="chamado"><b>${c.titulo}</b><br>
+ <span class="badge ${c.prioridade}">${c.prioridade}</span><span class="badge">${c.categoria}</span><span class="badge">${c.status.replace('_',' ')}</span>
+ <br><small>${c.solicitante||''} · SLA até ${new Date(c.criado+SLA[c.prioridade]*3600e3).toLocaleString('pt-BR')}</small>
+ ${c.status!=='resolvido'?`<button onclick="resolver(${i})">Resolver</button>`:''}</div>`).join('')||'<small>Nenhum chamado</small>';
+ salvar();
+}
+function abrir(){
+ const t=titulo.value.trim(); if(!t)return alert('Escreve o título do chamado');
+ chamados.unshift({titulo:t,categoria:categoria.value,prioridade:prioridade.value,solicitante:solicitante.value,status:'aberto',criado:Date.now()});
+ titulo.value='';render();
+}
+function resolver(i){chamados[i].status='resolvido';chamados[i].resolvido=Date.now();render()}
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>

@@ -25,3 +25,6 @@ python -m unittest discover tests
 - `helpdesk/db.py` — persistência SQLite
 - `helpdesk/service.py` — regras de negócio e métricas
 - `app.py` — CLI
+
+## Versão mobile (PWA)
+Abra `web/index.html` no celular ou sirva a pasta `web/` — funciona offline, salva os chamados no aparelho e pode ser instalada na tela inicial ("Adicionar à tela inicial").
