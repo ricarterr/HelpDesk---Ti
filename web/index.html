@@ -47,7 +47,7 @@ main{padding:26px}.kpis{grid-template-columns:repeat(2,1fr)}.grid{grid-template-
 /* Celular: barra inferior tipo app */
 @media(max-width:640px){.layout{grid-template-columns:1fr}
 aside{position:fixed;left:0;right:0;bottom:0;top:auto;height:auto;z-index:30;border-right:0;border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:#ffffffF2;backdrop-filter:blur(14px)}
-.logo{display:none}nav{display:grid;grid-template-columns:repeat(5,1fr)}
+.logo{display:none}nav{display:grid;grid-template-columns:repeat(6,1fr)}
 nav button{text-align:center;font-size:11px;padding:7px 2px;border-left:0;border-radius:10px;line-height:1.5}
 nav button::first-letter{font-size:19px}nav button span{display:block}
 main{padding:20px 16px 104px}h1{font-size:22px}.kpis{gap:10px}.kpi{padding:16px}.kpi b{font-size:21px}
@@ -128,10 +128,12 @@ let db=JSON.parse(localStorage.getItem('crm-helpdesk')||'null')||{
   {titulo:'Wi-Fi caindo no setor financeiro',categoria:'rede',prioridade:'critica',solicitante:'Clínica Vida',status:'aberto',criado:Date.now()-3600e3},
   {titulo:'Sem acesso ao Microsoft Teams',categoria:'microsoft365',prioridade:'media',solicitante:'Escritório Costa',status:'em_atendimento',criado:Date.now()-7200e3},
   {titulo:'Reset de senha do e-mail',categoria:'acesso',prioridade:'baixa',solicitante:'Oficina Lima',status:'resolvido',criado:Date.now()-86400e3,resolvido:Date.now()-82800e3}]};
-let view='dashboard',busca='',etapaMobile=0,filtroChamado='todos';
+let view='dashboard',busca='',etapaMobile=0,filtroChamado='todos',editando=null;
+if(!db.historico)db.historico=[];
+function log(icone,texto){db.historico.unshift({icone,texto,quando:Date.now()});db.historico=db.historico.slice(0,300)}
 const save=()=>localStorage.setItem('crm-helpdesk',JSON.stringify(db));
 const toast=m=>{const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400)};
-const VIEWS=[['dashboard','📊','Início'],['clientes','👥','Clientes'],['pipeline','🗂','Pipeline'],['tarefas','✅','Tarefas'],['chamados','🎧','Chamados']];
+const VIEWS=[['dashboard','📊','Início'],['clientes','👥','Clientes'],['pipeline','🗂','Pipeline'],['tarefas','✅','Tarefas'],['chamados','🎧','Chamados'],['historico','🕘','Histórico']];
 function nav(){document.getElementById('nav').innerHTML=VIEWS.map(([v,ic,l])=>`<button class="${view===v?'on':''}" onclick="view='${v}';render();window.scrollTo(0,0)"><i>${ic}</i><span>${l}</span></button>`).join('')}
 function kpis(){
  const pipe=db.negocios.filter(n=>n.etapa<4).reduce((s,n)=>s+n.valor,0);
@@ -167,7 +169,7 @@ function pipeline(){
   const deals=db.negocios.map((n,idx)=>[n,idx]).filter(([n])=>n.etapa===i)
    .map(([n,idx])=>`<div class="deal" draggable="true" ondragstart="event.dataTransfer.setData('text/plain',${idx})">
     <b>${n.titulo}</b><small>${n.cliente}</small><div class="valor">${BRL(n.valor)}</div>
-    <div class="actions">${i>0?`<button onclick="mover(${idx},-1)">← Voltar</button>`:''}${i<4?`<button onclick="mover(${idx},1)">Avançar →</button>`:'<button disabled>🏆 Ganho</button>'}</div></div>`).join('');
+    <div class="actions">${i>0?`<button onclick="mover(${idx},-1)">←</button>`:''}<button onclick="editando=${idx};render()">✏️ Editar</button>${i<4?`<button onclick="mover(${idx},1)">Avançar →</button>`:'<button disabled>🏆 Ganho</button>'}</div></div>`).join('');
   const total=db.negocios.filter(n=>n.etapa===i).reduce((s,n)=>s+n.valor,0);
   const qtd=db.negocios.filter(n=>n.etapa===i).length;
   return `<div class="col ${i===etapaMobile?'ativa':''}" ondragover="event.preventDefault()" ondrop="soltar(event,${i})"><h3>${e} <span>· ${qtd} · ${BRL(total)}</span></h3>${deals||'<small style="color:var(--muted)">Nenhum negócio nesta etapa</small>'}</div>`}).join('');
@@ -175,6 +177,13 @@ function pipeline(){
  return `<h1>Pipeline de vendas</h1><p class="sub">No PC, arraste os cards. No celular, escolha a etapa e avance os negócios.</p>
  <div class="etapa-tabs">${tabs}</div>
  <div class="kanban">${cols}</div>
+ ${editando!==null&&db.negocios[editando]?`<section class="card" style="margin-top:16px;border-color:var(--accent)"><h2>✏️ Editar negócio</h2>
+ <input id="eTitulo" value="${db.negocios[editando].titulo}"><input id="eCliente" value="${db.negocios[editando].cliente}">
+ <input id="eValor" type="number" value="${db.negocios[editando].valor}">
+ <select id="eEtapa">${ETAPAS.map((e,i)=>`<option value="${i}" ${i===db.negocios[editando].etapa?'selected':''}>${e}</option>`).join('')}</select>
+ <div class="actions"><button onclick="salvarEdicao()" style="background:var(--ink);color:#fff;border-color:var(--ink)">Salvar</button>
+ <button onclick="excluirNegocio()" style="color:var(--red);border-color:#fecaca">🗑 Excluir</button>
+ <button onclick="editando=null;render()">Cancelar</button></div></section>`:''}
  <section class="card" style="margin-top:16px"><h2>Novo negócio</h2>
  <input id="nTitulo" placeholder="Título do negócio"><input id="nCliente" placeholder="Cliente/empresa"><input id="nValor" type="number" placeholder="Valor (R$)">
  <button class="btn" onclick="addNegocio()">Adicionar ao pipeline</button></section>`;
@@ -214,20 +223,33 @@ function chamados(){
  <select id="hPri"><option value="critica">Crítica — SLA 4h</option><option value="alta">Alta — SLA 8h</option><option value="media" selected>Média — SLA 24h</option><option value="baixa">Baixa — SLA 72h</option></select>
  <input id="hSol" placeholder="Solicitante/empresa"><button class="btn" onclick="addChamado()">Abrir chamado</button></section>`;
 }
-function atender(i){db.chamados[i].status='em_atendimento';render();toast('Chamado em atendimento ▶')}
+function atender(i){db.chamados[i].status='em_atendimento';log('▶',`Atendimento iniciado: ${db.chamados[i].titulo}`);render();toast('Chamado em atendimento ▶')}
+function historico(){
+ const list=db.historico.map(h=>`<div class="task"><span style="font-size:19px">${h.icone}</span>
+ <div style="flex:1"><b style="font-weight:550">${h.texto}</b><br><small style="color:var(--muted)">${new Date(h.quando).toLocaleString('pt-BR')}</small></div></div>`).join('')
+ ||'<section class="card"><p class="sub" style="margin:0">Nada por aqui ainda. Tudo que você fizer — criar, mover, editar, resolver — fica registrado aqui.</p></section>';
+ return `<h1>Histórico</h1><p class="sub">Registro de tudo, pra não perder nada. Salvo neste aparelho.</p>${list}
+ ${db.historico.length?'<button class="btn" onclick="if(confirm(\'Limpar o histórico?\')){db.historico=[];render()}">Limpar histórico</button>':''}`;
+}
 function render(){nav();save();
- document.getElementById('app').innerHTML={dashboard,clientes,pipeline,tarefas,chamados}[view]()+`<footer>CRM + HelpDesk TI · projeto de Pedro Ricarte (GTI) · <a href="https://github.com/ricarterr/HelpDesk---Ti">GitHub</a> · dados salvos neste aparelho</footer>`;}
+ document.getElementById('app').innerHTML={dashboard,clientes,pipeline,tarefas,chamados,historico}[view]()+`<footer>CRM + HelpDesk TI · projeto de Pedro Ricarte (GTI) · <a href="https://github.com/ricarterr/HelpDesk---Ti">GitHub</a> · dados salvos neste aparelho</footer>`;}
 function addCliente(){const n=cNome.value.trim();if(!n)return toast('Escreve o nome');
- db.clientes.push({nome:n,empresa:cEmpresa.value,email:cEmail.value,tel:cTel.value,status:'Lead'});render();toast('Cliente adicionado ✓')}
+ db.clientes.push({nome:n,empresa:cEmpresa.value,email:cEmail.value,tel:cTel.value,status:'Lead'});log('👥',`Cliente adicionado: ${n} (${cEmpresa.value||'sem empresa'})`);render();toast('Cliente adicionado ✓')}
 function addNegocio(){const t=nTitulo.value.trim();if(!t)return toast('Escreve o título');
- db.negocios.push({titulo:t,cliente:nCliente.value,valor:+nValor.value||0,etapa:0});render();toast('Negócio criado ✓')}
-function mover(i,d){db.negocios[i].etapa=Math.min(4,Math.max(0,db.negocios[i].etapa+d));render()}
-function soltar(e,etapa){const i=+e.dataTransfer.getData('text/plain');db.negocios[i].etapa=etapa;render();toast('Negócio movido ✓')}
+ db.negocios.push({titulo:t,cliente:nCliente.value,valor:+nValor.value||0,etapa:0});log('🗂',`Novo negócio: ${t} (${BRL(+nValor.value||0)})`);render();toast('Negócio criado ✓')}
+function mover(i,d){const de=ETAPAS[db.negocios[i].etapa];db.negocios[i].etapa=Math.min(4,Math.max(0,db.negocios[i].etapa+d));
+ log('🗂',`Negócio "${db.negocios[i].titulo}" movido de ${de} para ${ETAPAS[db.negocios[i].etapa]}`);etapaMobile=db.negocios[i].etapa;render()}
+function salvarEdicao(){const n=db.negocios[editando];const antes=`${n.titulo} · ${BRL(n.valor)} · ${ETAPAS[n.etapa]}`;
+ n.titulo=eTitulo.value.trim()||n.titulo;n.cliente=eCliente.value;n.valor=+eValor.value||0;n.etapa=+eEtapa.value;
+ log('✏️',`Negócio editado: ${antes} → ${n.titulo} · ${BRL(n.valor)} · ${ETAPAS[n.etapa]}`);editando=null;render();toast('Negócio atualizado ✓')}
+function excluirNegocio(){const n=db.negocios[editando];if(!confirm('Excluir "'+n.titulo+'"?'))return;
+ log('🗑',`Negócio excluído: ${n.titulo} (${BRL(n.valor)})`);db.negocios.splice(editando,1);editando=null;render();toast('Negócio excluído')}
+function soltar(e,etapa){const i=+e.dataTransfer.getData('text/plain');const de=ETAPAS[db.negocios[i].etapa];db.negocios[i].etapa=etapa;log('🗂',`Negócio "${db.negocios[i].titulo}" movido de ${de} para ${ETAPAS[etapa]}`);render();toast('Negócio movido ✓')}
 function addTarefa(){const t=tTitulo.value.trim();if(!t)return toast('Escreve a tarefa');
- db.tarefas.push({titulo:t,quando:tQuando.value||'Sem data',done:false});render();toast('Tarefa criada ✓')}
+ db.tarefas.push({titulo:t,quando:tQuando.value||'Sem data',done:false});log('✅',`Tarefa criada: ${t}`);render();toast('Tarefa criada ✓')}
 function addChamado(){const t=hTitulo.value.trim();if(!t)return toast('Escreve o título');
- db.chamados.unshift({titulo:t,categoria:hCat.value,prioridade:hPri.value,solicitante:hSol.value,status:'aberto',criado:Date.now()});render();toast('Chamado aberto ✓')}
-function resolver(i){db.chamados[i].status='resolvido';db.chamados[i].resolvido=Date.now();render();toast('Chamado resolvido ✓')}
+ db.chamados.unshift({titulo:t,categoria:hCat.value,prioridade:hPri.value,solicitante:hSol.value,status:'aberto',criado:Date.now()});log('🎧',`Chamado aberto: ${t} (${hPri.value})`);render();toast('Chamado aberto ✓')}
+function resolver(i){db.chamados[i].status='resolvido';db.chamados[i].resolvido=Date.now();log('✓',`Chamado resolvido: ${db.chamados[i].titulo}`);render();toast('Chamado resolvido ✓')}
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
